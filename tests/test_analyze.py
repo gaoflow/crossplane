@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import crossplane
+from crossplane.errors import NgxParserBaseException, NgxParserSyntaxError
 
 
 def test_state_directive():
@@ -57,3 +58,21 @@ def test_flag_directive_args():
             raise Exception('bad args for flag directive: ' + repr(args))
         except crossplane.errors.NgxParserDirectiveArgumentsError as e:
             assert e.strerror.endswith('it must be "on" or "off"')
+
+
+def test_exception_str_with_lineno():
+    # str() with a line number should include all three fields
+    e = NgxParserBaseException('some error', 'nginx.conf', 42)
+    assert str(e) == 'some error in nginx.conf:42'
+
+
+def test_exception_str_without_lineno():
+    # str() with lineno=None must not raise TypeError (#93)
+    e = NgxParserBaseException('some error', 'nginx.conf', None)
+    assert str(e) == 'some error in nginx.conf'
+
+
+def test_exception_str_subclass_without_lineno():
+    # same contract holds for subclasses
+    e = NgxParserSyntaxError('unexpected "}"', 'nginx.conf', None)
+    assert str(e) == 'unexpected "}" in nginx.conf'
